@@ -1,0 +1,558 @@
+'' Immutable array utilities: safe indexing, slicing, splitting, searching, indexed folds, deduplication, grouping, scans, and unfolds.
+
+(
+  Uncons, Unsnoc, UnfoldStep,
+  isEmpty, index, head, last, tail, init, uncons, unsnoc,
+  slice, take, skip, takeEnd, skipEnd, takeWhile, skipWhile, span, splitAt,
+  updateAt, insertAt, deleteAt, modifyAt, delete,
+  mapMaybe, mapWithIndex, filterWithIndex, foldWithIndex,
+  find, findIndex, findLast, findLastIndex, elemIndex, elemLastIndex,
+  nub, nubOn, group, groupOn, intersperse, chunksOf,
+  zipWith, mapAccumL, scanl, unfold,
+  minimum, maximum,
+  range, replicate, snoc
+) @
+
+"@plylang/prelude" (
+  Setoid, equal, Ord, lt, lte, gt, gte, min, max,
+  and, not, add, sub, inc,
+  fold, size, elem, append, filter
+) ~
+"@plylang/maybe" ( Maybe, Just, Nothing ) ~
+"Array/ST" ( STArray, new, push, unsafeFreeze ) ~
+
+'' Decomposed non-empty array: its first element and the remaining suffix.
+.Uncons ( a. Uncons .head a .tail ( Array a ) ) ;
+
+( Setoid a => Setoid ( Uncons a ) ) [
+  .equal [ [ Uncons>> ] dip Uncons>> swapd equal [ equal ] dip and ]
+] #
+
+"Uncons equal" < true > [ 1 < 2 3 > Uncons 1 < 2 3 > Uncons equal ] ?
+"Uncons not equal" < false > [ 1 < 2 3 > Uncons 1 < 2 4 > Uncons equal ] ?
+
+'' Decomposed non-empty array: its leading prefix and its last element.
+.Unsnoc ( a. Unsnoc .init ( Array a ) .last a ) ;
+
+( Setoid a => Setoid ( Unsnoc a ) ) [
+  .equal [ [ Unsnoc>> ] dip Unsnoc>> swapd equal [ equal ] dip and ]
+] #
+
+"Unsnoc equal" < true > [ < 1 2 > 3 Unsnoc < 1 2 > 3 Unsnoc equal ] ?
+"Unsnoc not equal" < false > [ < 1 2 > 3 Unsnoc < 1 2 > 4 Unsnoc equal ] ?
+
+'' A single step emitted by unfold: an output value and the next seed state.
+.UnfoldStep ( a s. UnfoldStep .value a .next s ) ;
+
+( Setoid a, Setoid s => Setoid ( UnfoldStep a s ) ) [
+  .equal [ [ UnfoldStep>> ] dip UnfoldStep>> swapd equal [ equal ] dip and ]
+] #
+
+"UnfoldStep equal" < true > [ "a" 1 UnfoldStep "a" 1 UnfoldStep equal ] ?
+"UnfoldStep not equal" < false > [ "a" 1 UnfoldStep "a" 2 UnfoldStep equal ] ?
+
+'' True when the array contains no elements.
+.isEmpty ( ( Array a ) -- Bool ) [ size 0 equal ] ::
+
+"isEmpty empty" < true > [ <> isEmpty ] ??
+"isEmpty non-empty" < false > [ < 1 2 > isEmpty ] ??
+
+'' Safe element lookup at a zero-based index.
+.index ( ( Array a ) Num -- ( Maybe a ) ) [ [ Just ] Nothing arr_index ] ::
+
+.arr_index ( ( Array a ) Num ( a -- b ) b -- b ) **
+
+"index hit" < 20 Just > [ < 10 20 30 > 1 index ] ??
+"index miss" < Nothing > [ < 10 20 30 > 5 index ] ??
+
+'' First element of the array, or Nothing when empty.
+.head ( ( Array a ) -- ( Maybe a ) ) [ 0 index ] ::
+
+"head non-empty" < 10 Just > [ < 10 20 > head ] ??
+"head empty" < Nothing > [ <> head ] ??
+
+'' Last element of the array, or Nothing when empty.
+.last ( ( Array a ) -- ( Maybe a ) ) [ dup size 1 sub index ] ::
+
+"last non-empty" < 20 Just > [ < 10 20 > last ] ??
+"last empty" < Nothing > [ <> last ] ??
+
+'' Sub-array from start (inclusive) to end (exclusive).
+.slice ( ( Array a ) Num Num -- ( Array a ) ) [ arr_slice ] ::
+
+.arr_slice ( ( Array a ) Num Num -- ( Array a ) ) **
+
+"slice" < < 2 3 > > [ < 1 2 3 4 > 1 3 slice ] ??
+
+'' Keeps the first n elements.
+.take ( ( Array a ) Num -- ( Array a ) ) [ 0 swap slice ] ::
+
+"take" < < 1 2 > > [ < 1 2 3 4 > 2 take ] ??
+
+'' Drops the first n elements.
+.skip ( ( Array a ) Num -- ( Array a ) ) [ over size slice ] ::
+
+"skip" < < 3 4 > > [ < 1 2 3 4 > 2 skip ] ??
+
+'' All elements after the first, or Nothing when empty.
+.tail ( ( Array a ) -- ( Maybe ( Array a ) ) ) [
+  dup isEmpty [ drop Nothing ] [ 1 skip Just ] if
+] ::
+
+"tail non-empty" < < 2 3 > Just > [ < 1 2 3 > tail ] ??
+"tail empty" < Nothing > [ <> tail ] ??
+
+'' All elements except the last, or Nothing when empty.
+.init ( ( Array a ) -- ( Maybe ( Array a ) ) ) [
+  dup isEmpty [ drop Nothing ] [ dup size 1 sub take Just ] if
+] ::
+
+"init non-empty" < < 1 2 > Just > [ < 1 2 3 > init ] ??
+"init single" < <> Just > [ < 1 > init ] ?
+"init empty" < Nothing > [ <> init ] ??
+
+'' Splits a non-empty array into its head and tail, or Nothing when empty.
+.uncons ( ( Array a ) -- ( Maybe ( Uncons a ) ) ) [
+  dup head
+  [ Just -> Just>> swap 1 skip Uncons Just,
+    Nothing -> drop2 Nothing ] call
+] ::
+
+"uncons non-empty" < 1 < 2 3 > Uncons Just > [ < 1 2 3 > uncons ] ??
+"uncons single" < 1 <> Uncons Just > [ < 1 > uncons ] ?
+"uncons empty" < Nothing > [ <> uncons ] ??
+
+'' Splits a non-empty array into its init and last element, or Nothing when empty.
+.unsnoc ( ( Array a ) -- ( Maybe ( Unsnoc a ) ) ) [
+  dup last
+  [ Just -> Just>> [ dup size 1 sub take ] dip Unsnoc Just,
+    Nothing -> drop2 Nothing ] call
+] ::
+
+"unsnoc non-empty" < < 1 2 > 3 Unsnoc Just > [ < 1 2 3 > unsnoc ] ??
+"unsnoc single" < <> 1 Unsnoc Just > [ < 1 > unsnoc ] ?
+"unsnoc empty" < Nothing > [ <> unsnoc ] ??
+
+'' Keeps the last n elements, or an empty array when n <= 0.
+.takeEnd ( ( Array a ) Num -- ( Array a ) ) [
+  dup 0 gt [ over size swap sub 0 max skip ] [ drop2 <> ] if
+] ::
+
+"takeEnd" < < 3 4 > > [ < 1 2 3 4 > 2 takeEnd ] ??
+"takeEnd exceeds size" < < 1 2 > > [ < 1 2 > 5 takeEnd ] ?
+"takeEnd zero" < <> > [ < 1 2 3 > 0 takeEnd ] ?
+"takeEnd negative" < <> > [ < 1 2 3 > -2 takeEnd ] ?
+
+'' Drops the last n elements, or returns an empty array when n >= size.
+.skipEnd ( ( Array a ) Num -- ( Array a ) ) [
+  dup 0 lte [ drop ] [ over size swap sub 0 max take ] if
+] ::
+
+"skipEnd" < < 1 2 > > [ < 1 2 3 4 > 2 skipEnd ] ??
+"skipEnd exceeds size" < <> > [ < 1 2 > 5 skipEnd ] ?
+"skipEnd zero" < < 1 2 3 > > [ < 1 2 3 > 0 skipEnd ] ?
+"skipEnd negative" < < 1 2 3 > > [ < 1 2 3 > -2 skipEnd ] ?
+
+'' Splits the array into its first n elements (lower) and the remainder (upper).
+.splitAt ( ( Array a ) Num -- ( Array a ) ( Array a ) ) [
+  0 max dup2 take [ skip ] dip swap
+] ::
+
+"splitAt" < < 1 2 > < 3 4 > > [ < 1 2 3 4 > 2 splitAt ] ??
+"splitAt zero" < <> < 1 2 > > [ < 1 2 > 0 splitAt ] ?
+"splitAt negative" < <> < 1 2 > > [ < 1 2 > -3 splitAt ] ?
+"splitAt past end" < < 1 2 > <> > [ < 1 2 > 10 splitAt ] ?
+
+'' Longest leading prefix whose elements satisfy the predicate.
+.takeWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) [
+  dupd [ call not ] cons findIndex
+  [ Just -> Just>> take,
+    Nothing -> drop ] call
+] ::
+
+"takeWhile" < < 1 2 > > [ < 1 2 5 3 > [ 4 lt ] takeWhile ] ??
+"takeWhile all" < < 1 2 3 > > [ < 1 2 3 > [ 10 lt ] takeWhile ] ?
+"takeWhile none" < <> > [ < 5 1 2 > [ 4 lt ] takeWhile ] ?
+"takeWhile empty" < <> > [ <> [ 4 lt ] takeWhile ] ?
+
+'' Suffix remaining after dropping the longest leading prefix matching the predicate.
+.skipWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) [
+  dupd [ call not ] cons findIndex
+  [ Just -> Just>> skip,
+    Nothing -> drop2 <> ] call
+] ::
+
+"skipWhile" < < 5 3 > > [ < 1 2 5 3 > [ 4 lt ] skipWhile ] ??
+"skipWhile all" < <> > [ < 1 2 3 > [ 10 lt ] skipWhile ] ?
+"skipWhile none" < < 5 1 2 > > [ < 5 1 2 > [ 4 lt ] skipWhile ] ?
+"skipWhile empty" < <> > [ <> [ 4 lt ] skipWhile ] ?
+
+'' Splits the array into the longest prefix matching the predicate (lower) and the rest (upper).
+.span ( ( Array a ) ( a -- Bool ) -- ( Array a ) ( Array a ) ) [
+  dupd [ call not ] cons findIndex
+  [ Just -> Just>> splitAt,
+    Nothing -> drop <> ] call
+] ::
+
+"span" < < 1 2 > < 5 3 > > [ < 1 2 5 3 > [ 4 lt ] span ] ??
+"span all" < < 1 2 3 > <> > [ < 1 2 3 > [ 10 lt ] span ] ?
+"span none" < <> < 5 1 2 > > [ < 5 1 2 > [ 4 lt ] span ] ?
+"span empty" < <> <> > [ <> [ 4 lt ] span ] ?
+
+'' Returns a new array with element i replaced, or unchanged if out of bounds.
+.updateAt ( ( Array a ) Num a -- ( Array a ) ) [ arr_update_at ] ::
+
+.arr_update_at ( ( Array a ) Num a -- ( Array a ) ) **
+
+"updateAt" < < 1 9 3 > > [ < 1 2 3 > 1 9 updateAt ] ??
+
+'' Inserts an element at index i (clamped to bounds), shifting later elements right.
+.insertAt ( ( Array a ) Num a -- ( Array a ) ) [ arr_insert_at ] ::
+
+.arr_insert_at ( ( Array a ) Num a -- ( Array a ) ) **
+
+"insertAt" < < 1 9 2 3 > > [ < 1 2 3 > 1 9 insertAt ] ??
+
+'' Deletes the element at index i, or returns unchanged if out of bounds.
+.deleteAt ( ( Array a ) Num -- ( Array a ) ) [ arr_delete_at ] ::
+
+.arr_delete_at ( ( Array a ) Num -- ( Array a ) ) **
+
+"deleteAt" < < 1 3 > > [ < 1 2 3 > 1 deleteAt ] ??
+
+'' Applies a quotation to element i when in bounds.
+.modifyAt ( ( Array a ) Num ( a -- a ) -- ( Array a ) ) [
+  [ dup2 index ] dip swap
+  [ Just -> Just>> swap call updateAt,
+    Nothing -> drop2 drop ] call
+] ::
+
+"modifyAt hit" < < 1 3 3 > > [ < 1 2 3 > 1 [ inc ] modifyAt ] ??
+"modifyAt miss" < < 1 2 3 > > [ < 1 2 3 > 9 [ inc ] modifyAt ] ??
+
+'' Deletes the first element equal to the target, or returns the array unchanged.
+.delete ( Setoid a => ( Array a ) a -- ( Array a ) ) [
+  dupd elemIndex
+  [ Just -> Just>> deleteAt,
+    Nothing -> drop ] call
+] ::
+
+"delete hit" < < 1 3 2 > > [ < 1 2 3 2 > 2 delete ] ??
+"delete miss" < < 1 2 3 > > [ < 1 2 3 > 9 delete ] ??
+"delete empty" < <> > [ <> 1 delete ] ?
+
+'' Maps each element to Maybe and keeps every Just value in order.
+.mapMaybe ( ( Array a ) ( a -- ( Maybe b ) ) -- ( Array b ) ) [
+  [ call [ Just -> Just>> push, Nothing -> drop ] call ] cons
+  new swap fold unsafeFreeze
+] ::
+
+"mapMaybe" < < 2 6 > > [
+  < 1 2 3 > [ dup 2 equal [ drop Nothing ] [ dup add Just ] if ] mapMaybe
+] ??
+
+'' Folds left to right, passing each element together with its zero-based index.
+.foldWithIndex ( ( Array a ) b ( b Num a -- b ) -- b ) [
+  .IdxAcc ( b. IdxAcc .idx Num .acc b ) ;
+  .step ( ( IdxAcc b ) a ( b Num a -- b ) -- ( IdxAcc b ) ) [
+    [ [ IdxAcc>> over ] dip ] dip
+    call
+    [ inc ] dip IdxAcc
+  ] ::
+  [ step ] cons
+  [ 0 swap IdxAcc ] dip
+  fold acc>>
+] ::
+
+"foldWithIndex" < 66 > [ < 10 20 30 > 0 [ [ dup add ] dip add add ] foldWithIndex ] ?
+"foldWithIndex index order" < < 0 10 1 20 2 30 > > [
+  < 10 20 30 > <> [ [ snoc ] dip snoc ] foldWithIndex
+] ??
+"foldWithIndex empty" < 7 > [ <> 7 [ drop2 ] foldWithIndex ] ?
+
+'' Maps each element together with its zero-based index.
+.mapWithIndex ( ( Array a ) ( Num a -- b ) -- ( Array b ) ) [
+  [ call push ] cons new swap foldWithIndex unsafeFreeze
+] ::
+
+"mapWithIndex" < < 10 21 32 > > [ < 10 20 30 > [ add ] mapWithIndex ] ??
+"mapWithIndex empty" < <> > [ <> [ add ] mapWithIndex ] ?
+
+'' Keeps elements whose zero-based index and value satisfy the predicate.
+.filterWithIndex ( ( Array a ) ( Num a -- Bool ) -- ( Array a ) ) [
+  [ swap dup [ swap call ] dip swap [ push ] [ drop ] if ] cons
+  new swap foldWithIndex unsafeFreeze
+] ::
+
+"filterWithIndex by index" < < "a" "b" > > [ < "a" "b" "c" "d" > [ drop 2 lt ] filterWithIndex ] ??
+"filterWithIndex by both" < < 1 3 > > [ < 10 1 20 3 > [ equal ] filterWithIndex ] ??
+"filterWithIndex empty" < <> > [ <> [ drop2 true ] filterWithIndex ] ?
+
+'' First element matching the predicate, or Nothing.
+.find ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) [
+  dupd findIndex
+  [ Just -> Just>> index,
+    Nothing -> drop2 Nothing ] call
+] ::
+
+"find hit" < 3 Just > [ < 1 2 3 4 > [ 3 equal ] find ] ??
+"find miss" < Nothing > [ < 1 2 3 4 > [ 9 equal ] find ] ??
+
+'' First index whose element matches the predicate, or Nothing.
+.findIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) [
+  [ Just ] Nothing arr_find_index
+] ::
+
+.arr_find_index ( ( Array a ) ( a -- Bool ) ( Num -- b ) b -- b ) **
+
+"findIndex hit" < 2 Just > [ < 10 20 30 > [ 30 equal ] findIndex ] ??
+"findIndex miss" < Nothing > [ < 10 20 30 > [ 99 equal ] findIndex ] ??
+
+'' Last element matching the predicate, or Nothing.
+.findLast ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) [
+  dupd findLastIndex
+  [ Just -> Just>> index,
+    Nothing -> drop2 Nothing ] call
+] ::
+
+"findLast hit" < 5 Just > [ < 1 4 3 6 5 > [ 2 gt ] findLast ] ??
+"findLast miss" < Nothing > [ < 1 2 3 > [ 9 gt ] findLast ] ??
+"findLast empty" < Nothing > [ <> [ drop true ] findLast ] ?
+
+'' Last index whose element matches the predicate, or Nothing.
+.findLastIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) [
+  [ Just ] Nothing arr_find_last_index
+] ::
+
+.arr_find_last_index ( ( Array a ) ( a -- Bool ) ( Num -- b ) b -- b ) **
+
+"findLastIndex hit" < 3 Just > [ < 10 20 30 20 > [ 20 equal ] findLastIndex ] ??
+"findLastIndex miss" < Nothing > [ < 10 20 30 > [ 99 equal ] findLastIndex ] ??
+"findLastIndex empty" < Nothing > [ <> [ drop true ] findLastIndex ] ?
+
+'' First index of an element equal to the target, or Nothing.
+.elemIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) [
+  [ equal ] cons findIndex
+] ::
+
+"elemIndex hit" < 1 Just > [ < 10 20 30 20 > 20 elemIndex ] ??
+"elemIndex miss" < Nothing > [ < 10 20 30 > 99 elemIndex ] ??
+"elemIndex empty" < Nothing > [ <> 1 elemIndex ] ?
+
+'' Last index of an element equal to the target, or Nothing.
+.elemLastIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) [
+  [ equal ] cons findLastIndex
+] ::
+
+"elemLastIndex hit" < 3 Just > [ < 10 20 30 20 > 20 elemLastIndex ] ??
+"elemLastIndex miss" < Nothing > [ < 10 20 30 > 99 elemLastIndex ] ??
+"elemLastIndex empty" < Nothing > [ <> 1 elemLastIndex ] ?
+
+'' Removes duplicate elements by key, keeping the first occurrence of each key.
+.nubOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array a ) ) [
+  .NubAcc ( a b. NubAcc .seen ( Array b ) .out ( STArray a ) ) ;
+  .step ( Setoid b => ( NubAcc a b ) a ( a -- b ) -- ( NubAcc a b ) ) [
+    [ dup ] dip call
+    [ NubAcc>> swap ] dip2
+    [ swap ] dip
+    dup2 elem
+    [ drop nip swap NubAcc ]
+    [ snoc [ push ] dip swap NubAcc ]
+    if
+  ] ::
+  [ step ] cons
+  <> new NubAcc swap fold
+  out>> unsafeFreeze
+] ::
+
+"nubOn" < < < 1 > < 2 3 > < 7 8 9 > > > [
+  < < 1 > < 2 3 > < 4 > < 5 6 > < 7 8 9 > > [ size ] nubOn
+] ??
+"nubOn empty" < <> > [ < < 1 > > [ drop false ] filter [ size ] nubOn ] ?
+
+'' Removes duplicate elements, keeping the first occurrence of each.
+.nub ( Setoid a => ( Array a ) -- ( Array a ) ) [ [ ] nubOn ] ::
+
+"nub" < < 1 2 3 4 > > [ < 1 2 1 3 2 4 > nub ] ??
+"nub empty" < <> > [ < 1 > [ drop false ] filter nub ] ?
+
+'' Groups consecutive elements with equal keys into sub-arrays.
+.groupOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array ( Array a ) ) ) [
+  .GrpState ( a b.
+    GrpEmpty
+    | GrpRun .out ( STArray ( Array a ) ) .key b .cur ( STArray a )
+  ) ;
+  .step ( Setoid b => ( GrpState a b ) a ( a -- b ) -- ( GrpState a b ) ) [
+    [ dup ] dip call
+    rot
+    [ GrpEmpty -> drop swap new swap push new unrot GrpRun,
+      GrpRun -> GrpRun>>
+        [ swap ] dip
+        [ dup2 equal ] dip2
+        rot
+        [ [ drop ] dip3 [ swap ] dip [ rot ] dip swap push GrpRun ]
+        [ unsafeFreeze push nip unrot swap new swap push GrpRun ]
+        if ] call
+  ] ::
+  [ step ] cons
+  GrpEmpty swap fold
+  [ GrpEmpty -> drop <>,
+    GrpRun -> GrpRun>> nip unsafeFreeze push unsafeFreeze ] call
+] ::
+
+"groupOn" < < < < 1 > < 2 > > < < 3 4 > < 5 6 > > < < 7 > > > > [
+  < < 1 > < 2 > < 3 4 > < 5 6 > < 7 > > [ size ] groupOn
+] ??
+"groupOn empty" < <> > [ < < 1 > > [ drop false ] filter [ size ] groupOn ] ?
+
+'' Groups consecutive equal elements into sub-arrays.
+.group ( Setoid a => ( Array a ) -- ( Array ( Array a ) ) ) [ [ ] groupOn ] ::
+
+"group" < < < 1 1 > < 2 > < 3 3 3 > < 1 > > > [ < 1 1 2 3 3 3 1 > group ] ??
+"group single" < < < 5 > > > [ < 5 > group ] ?
+"group empty" < <> > [ < 1 > [ drop false ] filter group ] ?
+
+'' Inserts a separator between every pair of adjacent elements.
+.intersperse ( ( Array a ) a -- ( Array a ) ) [
+  .step ( ( STArray a ) Num a a -- ( STArray a ) ) [
+    [ 0 equal ] dip2
+    rot
+    [ drop push ]
+    [ swap [ push ] dip push ]
+    if
+  ] ::
+  [ step ] cons
+  new swap foldWithIndex unsafeFreeze
+] ::
+
+"intersperse" < < 1 0 2 0 3 > > [ < 1 2 3 > 0 intersperse ] ??
+"intersperse single" < < 1 > > [ < 1 > 0 intersperse ] ??
+"intersperse empty" < <> > [ <> 0 intersperse ] ?
+
+'' Splits the array into consecutive chunks of size n, or empty when n <= 0.
+.chunksOf ( ( Array a ) Num -- ( Array ( Array a ) ) ) [
+  .ChunkAcc ( a. ChunkAcc .out ( STArray ( Array a ) ) .cur ( STArray a ) .cnt Num ) ;
+  .step ( ( ChunkAcc a ) a Num -- ( ChunkAcc a ) ) [
+    [ [ ChunkAcc>> ] dip ] dip
+    [ swap ] dip
+    [ push ] dip2
+    [ inc ] dip
+    over swap gte
+    [ drop unsafeFreeze push new 0 ChunkAcc ]
+    [ ChunkAcc ]
+    if
+  ] ::
+  dup 0 lte
+  [ drop2 <> ]
+  [ [ step ] cons
+    new new 0 ChunkAcc swap fold
+    ChunkAcc>> 0 gt [ unsafeFreeze push ] [ drop ] if
+    unsafeFreeze ]
+  if
+] ::
+
+"chunksOf uneven" < < < 1 2 > < 3 4 > < 5 > > > [ < 1 2 3 4 5 > 2 chunksOf ] ??
+"chunksOf even" < < < 1 2 > < 3 4 > > > [ < 1 2 3 4 > 2 chunksOf ] ?
+"chunksOf larger" < < < 1 2 3 > > > [ < 1 2 3 > 5 chunksOf ] ?
+"chunksOf one" < < < 1 > < 2 > < 3 > > > [ < 1 2 3 > 1 chunksOf ] ?
+"chunksOf zero" < <> > [ < 1 2 3 > 0 chunksOf ] ?
+"chunksOf negative" < <> > [ < 1 2 3 > -2 chunksOf ] ?
+"chunksOf empty" < <> > [ <> 2 chunksOf ] ?
+
+'' Combines two arrays element-by-element up to the shorter length.
+.zipWith ( ( Array a ) ( Array b ) ( a b -- c ) -- ( Array c ) ) [ arr_zip_with ] ::
+
+.arr_zip_with ( ( Array a ) ( Array b ) ( a b -- c ) -- ( Array c ) ) **
+
+"zipWith" < < 11 22 > > [ < 1 2 3 > < 10 20 > [ add ] zipWith ] ??
+
+'' Maps over an array while threading an accumulator state from left to right.
+.mapAccumL ( ( Array a ) s ( s a -- s b ) -- s ( Array b ) ) [
+  .Acc ( s b. Acc .state s .buf ( STArray b ) ) ;
+  .step ( ( Acc s b ) a ( s a -- s b ) -- ( Acc s b ) ) [
+    [ [ Acc>> ] dip ] dip
+    [ swapd ] dip call
+    rot swap push Acc
+  ] ::
+  [ step ] cons
+  [ new Acc ] dip
+  fold Acc>> unsafeFreeze
+] ::
+
+"mapAccumL" < 6 < 1 3 6 > > [ < 1 2 3 > 0 [ add dup ] mapAccumL ] ??
+
+'' Running left-to-right prefix reductions, producing one output per input element.
+.scanl ( ( Array a ) b ( b a -- b ) -- ( Array b ) ) [
+  [ call dup ] cons mapAccumL nip
+] ::
+
+"scanl add" < < 1 3 6 > > [ < 1 2 3 > 0 [ add ] scanl ] ??
+"scanl sub" < < 9 7 4 > > [ < 1 2 3 > 10 [ sub ] scanl ] ?
+"scanl empty" < <> > [ <> 0 [ add ] scanl ] ?
+
+'' Builds an array by repeatedly stepping a seed until the quotation returns Nothing.
+.unfold ( s ( s -- ( Maybe ( UnfoldStep a s ) ) ) -- ( Array a ) ) [
+  .run ( s ( a s -- Unit ) ( -- Unit ) ( s -- ( Maybe ( UnfoldStep a s ) ) ) -- Unit ) [
+    [ rot ] dip call
+    [ Just -> Just>> UnfoldStep>> [ drop ] dip2 rot call,
+      Nothing -> drop nip call ] call
+  ] ::
+  [ run ] cons arr_unfold
+] ::
+
+.arr_unfold ( s ( s ( a s -- Unit ) ( -- Unit ) -- Unit ) -- ( Array a ) ) **
+
+"unfold countdown" < < 3 2 1 > > [
+  3 [ dup 0 gt [ dup 1 sub UnfoldStep Just ] [ drop Nothing ] if ] unfold
+] ??
+"unfold empty" < <> > [
+  0 [ dup 0 gt [ dup 1 sub UnfoldStep Just ] [ drop Nothing ] if ] unfold
+] ?
+"unfold powers" < < 1 2 4 8 > > [
+  1 [ dup 10 lt [ dup dup add UnfoldStep Just ] [ drop Nothing ] if ] unfold
+] ?
+
+'' Smallest element in the array, or Nothing when empty.
+.minimum ( Ord a => ( Array a ) -- ( Maybe a ) ) [
+  Nothing [
+    Just _ -> [ Just>> ] dip min Just,
+    Nothing _ -> nip Just
+  ] fold
+] ::
+
+"minimum" < 1 Just > [ < 3 1 4 1 5 > minimum ] ??
+"minimum single" < 7 Just > [ < 7 > minimum ] ?
+"minimum empty" < Nothing > [ < 1 > [ drop false ] filter minimum ] ?
+
+'' Largest element in the array, or Nothing when empty.
+.maximum ( Ord a => ( Array a ) -- ( Maybe a ) ) [
+  Nothing [
+    Just _ -> [ Just>> ] dip max Just,
+    Nothing _ -> nip Just
+  ] fold
+] ::
+
+"maximum" < 5 Just > [ < 3 1 4 1 5 > maximum ] ??
+"maximum single" < 7 Just > [ < 7 > maximum ] ?
+"maximum empty" < Nothing > [ < 1 > [ drop false ] filter maximum ] ?
+
+'' Inclusive integer range from start to end.
+.range ( Num Num -- ( Array Num ) ) [ arr_range ] ::
+
+.arr_range ( Num Num -- ( Array Num ) ) **
+
+"range ascending" < < 1 2 3 > > [ 1 3 range ] ??
+"range descending" < < 3 2 1 > > [ 3 1 range ] ??
+
+'' Array containing count copies of a value.
+.replicate ( Num a -- ( Array a ) ) [ arr_replicate ] ::
+
+.arr_replicate ( Num a -- ( Array a ) ) **
+
+"replicate" < < "x" "x" "x" > > [ 3 "x" replicate ] ??
+"replicate non-integer" < <> > [ 1.5 "x" replicate ] ?
+
+'' Appends a single element to the end of an array.
+.snoc ( ( Array a ) a -- ( Array a ) ) [ append ] ::
+
+"snoc" < < 1 2 3 > > [ < 1 2 > 3 snoc ] ??

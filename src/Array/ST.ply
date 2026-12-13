@@ -1,0 +1,48 @@
+'' Mutable builder arrays (STArray) for linear-time array construction before freezing to immutable Array.
+
+( STArray, new, push, pushAll, appendST, freeze, unsafeFreeze ) @
+
+'' A mutable local array builder, analogous to PureScript Data.Array.ST.
+.STArray ( a. ) *
+
+'' Creates an empty mutable array buffer.
+.new ( -- ( STArray a ) ) [ st_new ] ::
+
+.st_new ( -- ( STArray a ) ) **
+
+"new" < <> > [ new freeze ] ??
+
+'' Pushes one element onto the buffer in O(1) amortized time.
+.push ( ( STArray a ) a -- ( STArray a ) ) [ st_push ] ::
+
+.st_push ( ( STArray a ) a -- ( STArray a ) ) **
+
+"push" < < 1 2 3 > > [ new 1 push 2 push 3 push freeze ] ??
+
+'' Pushes every element of an immutable array onto the buffer.
+.pushAll ( ( STArray a ) ( Array a ) -- ( STArray a ) ) [ st_push_all ] ::
+
+.st_push_all ( ( STArray a ) ( Array a ) -- ( STArray a ) ) **
+
+"pushAll" < < 1 2 3 > > [ new < 1 2 3 > pushAll freeze ] ??
+
+'' Appends every element of the upper buffer onto the lower buffer.
+.appendST ( ( STArray a ) ( STArray a ) -- ( STArray a ) ) [ st_append ] ::
+
+.st_append ( ( STArray a ) ( STArray a ) -- ( STArray a ) ) **
+
+"appendST" < < 1 2 3 4 > > [ new 1 push 2 push new 3 push 4 push appendST freeze ] ??
+
+'' Copies the buffer into an immutable array.
+.freeze ( ( STArray a ) -- ( Array a ) ) [ st_freeze ] ::
+
+.st_freeze ( ( STArray a ) -- ( Array a ) ) **
+
+"freeze" < < 1 2 > > [ new 1 push 2 push freeze ] ??
+
+'' Freezes the buffer into an immutable array without copying (caller must not mutate it further).
+.unsafeFreeze ( ( STArray a ) -- ( Array a ) ) [ st_unsafe_freeze ] ::
+
+.st_unsafe_freeze ( ( STArray a ) -- ( Array a ) ) **
+
+"unsafeFreeze" < < 1 2 3 > > [ new 1 push 2 push 3 push unsafeFreeze ] ??
