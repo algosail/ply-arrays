@@ -6,15 +6,15 @@ Immutable array utilities: safe indexing, slicing, splitting, searching, indexed
 
 ### Types
 
-#### `.Uncons ( a. Uncons .head a .tail ( Array a ) ) ;`
+#### `.data Uncons a .head a .tail ( Array a ) ;`
 
 Decomposed non-empty array: its first element and the remaining suffix.
 
-#### `.Unsnoc ( a. Unsnoc .init ( Array a ) .last a ) ;`
+#### `.data Unsnoc a .init ( Array a ) .last a ;`
 
 Decomposed non-empty array: its leading prefix and its last element.
 
-#### `.UnfoldStep ( a s. UnfoldStep .value a .next s ) ;`
+#### `.data UnfoldStep a s .value a .next s ;`
 
 A single step emitted by unfold: an output value and the next seed state.
 
@@ -26,7 +26,7 @@ A single step emitted by unfold: an output value and the next seed state.
 
 ### Words
 
-#### `.isEmpty ( ( Array a ) -- Bool ) ::`
+#### `.def isEmpty ( ( Array a ) -- Bool ) ;`
 
 True when the array contains no elements.
 
@@ -35,7 +35,7 @@ True when the array contains no elements.
 < 1 2 > isEmpty  ' => false
 ```
 
-#### `.index ( ( Array a ) Num -- ( Maybe a ) ) ::`
+#### `.def index ( ( Array a ) Num -- ( Maybe a ) ) ;`
 
 Safe element lookup at a zero-based index.
 
@@ -44,7 +44,7 @@ Safe element lookup at a zero-based index.
 < 10 20 30 > 5 index  ' => Nothing
 ```
 
-#### `.head ( ( Array a ) -- ( Maybe a ) ) ::`
+#### `.def head ( ( Array a ) -- ( Maybe a ) ) ;`
 
 First element of the array, or Nothing when empty.
 
@@ -53,7 +53,7 @@ First element of the array, or Nothing when empty.
 <> head         ' => Nothing
 ```
 
-#### `.last ( ( Array a ) -- ( Maybe a ) ) ::`
+#### `.def last ( ( Array a ) -- ( Maybe a ) ) ;`
 
 Last element of the array, or Nothing when empty.
 
@@ -62,7 +62,7 @@ Last element of the array, or Nothing when empty.
 <> last         ' => Nothing
 ```
 
-#### `.slice ( ( Array a ) Num Num -- ( Array a ) ) ::`
+#### `.def slice ( ( Array a ) Num Num -- ( Array a ) ) ;`
 
 Sub-array from start (inclusive) to end (exclusive).
 
@@ -70,7 +70,7 @@ Sub-array from start (inclusive) to end (exclusive).
 < 1 2 3 4 > 1 3 slice  ' => < 2 3 >
 ```
 
-#### `.take ( ( Array a ) Num -- ( Array a ) ) ::`
+#### `.def take ( ( Array a ) Num -- ( Array a ) ) ;`
 
 Keeps the first n elements.
 
@@ -78,7 +78,7 @@ Keeps the first n elements.
 < 1 2 3 4 > 2 take  ' => < 1 2 >
 ```
 
-#### `.skip ( ( Array a ) Num -- ( Array a ) ) ::`
+#### `.def skip ( ( Array a ) Num -- ( Array a ) ) ;`
 
 Drops the first n elements.
 
@@ -86,7 +86,7 @@ Drops the first n elements.
 < 1 2 3 4 > 2 skip  ' => < 3 4 >
 ```
 
-#### `.tail ( ( Array a ) -- ( Maybe ( Array a ) ) ) ::`
+#### `.def tail ( ( Array a ) -- ( Maybe ( Array a ) ) ) ;`
 
 All elements after the first, or Nothing when empty.
 
@@ -95,7 +95,7 @@ All elements after the first, or Nothing when empty.
 <> tail         ' => Nothing
 ```
 
-#### `.init ( ( Array a ) -- ( Maybe ( Array a ) ) ) ::`
+#### `.def init ( ( Array a ) -- ( Maybe ( Array a ) ) ) ;`
 
 All elements except the last, or Nothing when empty.
 
@@ -104,7 +104,7 @@ All elements except the last, or Nothing when empty.
 <> init         ' => Nothing
 ```
 
-#### `.uncons ( ( Array a ) -- ( Maybe ( Uncons a ) ) ) ::`
+#### `.def uncons ( ( Array a ) -- ( Maybe ( Uncons a ) ) ) ;`
 
 Splits a non-empty array into its head and tail, or Nothing when empty.
 
@@ -113,7 +113,7 @@ Splits a non-empty array into its head and tail, or Nothing when empty.
 <> uncons         ' => Nothing
 ```
 
-#### `.unsnoc ( ( Array a ) -- ( Maybe ( Unsnoc a ) ) ) ::`
+#### `.def unsnoc ( ( Array a ) -- ( Maybe ( Unsnoc a ) ) ) ;`
 
 Splits a non-empty array into its init and last element, or Nothing when empty.
 
@@ -122,7 +122,7 @@ Splits a non-empty array into its init and last element, or Nothing when empty.
 <> unsnoc         ' => Nothing
 ```
 
-#### `.takeEnd ( ( Array a ) Num -- ( Array a ) ) ::`
+#### `.def takeEnd ( ( Array a ) Num -- ( Array a ) ) ;`
 
 Keeps the last n elements, or an empty array when n <= 0.
 
@@ -130,7 +130,7 @@ Keeps the last n elements, or an empty array when n <= 0.
 < 1 2 3 4 > 2 takeEnd  ' => < 3 4 >
 ```
 
-#### `.skipEnd ( ( Array a ) Num -- ( Array a ) ) ::`
+#### `.def skipEnd ( ( Array a ) Num -- ( Array a ) ) ;`
 
 Drops the last n elements, or returns an empty array when n >= size.
 
@@ -138,7 +138,7 @@ Drops the last n elements, or returns an empty array when n >= size.
 < 1 2 3 4 > 2 skipEnd  ' => < 1 2 >
 ```
 
-#### `.splitAt ( ( Array a ) Num -- ( Array a ) ( Array a ) ) ::`
+#### `.def splitAt ( ( Array a ) Num -- ( Array a ) ( Array a ) ) ;`
 
 Splits the array into its first n elements (lower) and the remainder (upper).
 
@@ -146,7 +146,7 @@ Splits the array into its first n elements (lower) and the remainder (upper).
 < 1 2 3 4 > 2 splitAt  ' => < 1 2 > < 3 4 >
 ```
 
-#### `.takeWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) ::`
+#### `.def takeWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) ;`
 
 Longest leading prefix whose elements satisfy the predicate.
 
@@ -154,7 +154,7 @@ Longest leading prefix whose elements satisfy the predicate.
 < 1 2 5 3 > [ 4 lt ] takeWhile  ' => < 1 2 >
 ```
 
-#### `.skipWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) ::`
+#### `.def skipWhile ( ( Array a ) ( a -- Bool ) -- ( Array a ) ) ;`
 
 Suffix remaining after dropping the longest leading prefix matching the predicate.
 
@@ -162,7 +162,7 @@ Suffix remaining after dropping the longest leading prefix matching the predicat
 < 1 2 5 3 > [ 4 lt ] skipWhile  ' => < 5 3 >
 ```
 
-#### `.span ( ( Array a ) ( a -- Bool ) -- ( Array a ) ( Array a ) ) ::`
+#### `.def span ( ( Array a ) ( a -- Bool ) -- ( Array a ) ( Array a ) ) ;`
 
 Splits the array into the longest prefix matching the predicate (lower) and the rest (upper).
 
@@ -170,7 +170,7 @@ Splits the array into the longest prefix matching the predicate (lower) and the 
 < 1 2 5 3 > [ 4 lt ] span  ' => < 1 2 > < 5 3 >
 ```
 
-#### `.updateAt ( ( Array a ) Num a -- ( Array a ) ) ::`
+#### `.def updateAt ( ( Array a ) Num a -- ( Array a ) ) ;`
 
 Returns a new array with element i replaced, or unchanged if out of bounds.
 
@@ -178,7 +178,7 @@ Returns a new array with element i replaced, or unchanged if out of bounds.
 < 1 2 3 > 1 9 updateAt  ' => < 1 9 3 >
 ```
 
-#### `.insertAt ( ( Array a ) Num a -- ( Array a ) ) ::`
+#### `.def insertAt ( ( Array a ) Num a -- ( Array a ) ) ;`
 
 Inserts an element at index i (clamped to bounds), shifting later elements right.
 
@@ -186,7 +186,7 @@ Inserts an element at index i (clamped to bounds), shifting later elements right
 < 1 2 3 > 1 9 insertAt  ' => < 1 9 2 3 >
 ```
 
-#### `.deleteAt ( ( Array a ) Num -- ( Array a ) ) ::`
+#### `.def deleteAt ( ( Array a ) Num -- ( Array a ) ) ;`
 
 Deletes the element at index i, or returns unchanged if out of bounds.
 
@@ -194,7 +194,7 @@ Deletes the element at index i, or returns unchanged if out of bounds.
 < 1 2 3 > 1 deleteAt  ' => < 1 3 >
 ```
 
-#### `.modifyAt ( ( Array a ) Num ( a -- a ) -- ( Array a ) ) ::`
+#### `.def modifyAt ( ( Array a ) Num ( a -- a ) -- ( Array a ) ) ;`
 
 Applies a quotation to element i when in bounds.
 
@@ -203,7 +203,7 @@ Applies a quotation to element i when in bounds.
 < 1 2 3 > 9 [ inc ] modifyAt  ' => < 1 2 3 >
 ```
 
-#### `.delete ( Setoid a => ( Array a ) a -- ( Array a ) ) ::`
+#### `.def delete ( Setoid a => ( Array a ) a -- ( Array a ) ) ;`
 
 Deletes the first element equal to the target, or returns the array unchanged.
 
@@ -212,7 +212,7 @@ Deletes the first element equal to the target, or returns the array unchanged.
 < 1 2 3 > 9 delete    ' => < 1 2 3 >
 ```
 
-#### `.mapMaybe ( ( Array a ) ( a -- ( Maybe b ) ) -- ( Array b ) ) ::`
+#### `.def mapMaybe ( ( Array a ) ( a -- ( Maybe b ) ) -- ( Array b ) ) ;`
 
 Maps each element to Maybe and keeps every Just value in order.
 
@@ -220,7 +220,7 @@ Maps each element to Maybe and keeps every Just value in order.
 < 1 2 3 > [ dup 2 equal [ drop Nothing ] [ dup add Just ] if ] mapMaybe  ' => < 2 6 >
 ```
 
-#### `.foldWithIndex ( ( Array a ) b ( b Num a -- b ) -- b ) ::`
+#### `.def foldWithIndex ( ( Array a ) b ( b Num a -- b ) -- b ) ;`
 
 Folds left to right, passing each element together with its zero-based index.
 
@@ -228,7 +228,7 @@ Folds left to right, passing each element together with its zero-based index.
 < 10 20 30 > <> [ [ snoc ] dip snoc ] foldWithIndex  ' => < 0 10 1 20 2 30 >
 ```
 
-#### `.mapWithIndex ( ( Array a ) ( Num a -- b ) -- ( Array b ) ) ::`
+#### `.def mapWithIndex ( ( Array a ) ( Num a -- b ) -- ( Array b ) ) ;`
 
 Maps each element together with its zero-based index.
 
@@ -236,7 +236,7 @@ Maps each element together with its zero-based index.
 < 10 20 30 > [ add ] mapWithIndex  ' => < 10 21 32 >
 ```
 
-#### `.filterWithIndex ( ( Array a ) ( Num a -- Bool ) -- ( Array a ) ) ::`
+#### `.def filterWithIndex ( ( Array a ) ( Num a -- Bool ) -- ( Array a ) ) ;`
 
 Keeps elements whose zero-based index and value satisfy the predicate.
 
@@ -245,7 +245,7 @@ Keeps elements whose zero-based index and value satisfy the predicate.
 < 10 1 20 3 > [ equal ] filterWithIndex            ' => < 1 3 >
 ```
 
-#### `.find ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) ::`
+#### `.def find ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) ;`
 
 First element matching the predicate, or Nothing.
 
@@ -254,7 +254,7 @@ First element matching the predicate, or Nothing.
 < 1 2 3 4 > [ 9 equal ] find  ' => Nothing
 ```
 
-#### `.findIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) ::`
+#### `.def findIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) ;`
 
 First index whose element matches the predicate, or Nothing.
 
@@ -263,7 +263,7 @@ First index whose element matches the predicate, or Nothing.
 < 10 20 30 > [ 99 equal ] findIndex  ' => Nothing
 ```
 
-#### `.findLast ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) ::`
+#### `.def findLast ( ( Array a ) ( a -- Bool ) -- ( Maybe a ) ) ;`
 
 Last element matching the predicate, or Nothing.
 
@@ -272,7 +272,7 @@ Last element matching the predicate, or Nothing.
 < 1 2 3 > [ 9 gt ] findLast      ' => Nothing
 ```
 
-#### `.findLastIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) ::`
+#### `.def findLastIndex ( ( Array a ) ( a -- Bool ) -- ( Maybe Num ) ) ;`
 
 Last index whose element matches the predicate, or Nothing.
 
@@ -281,7 +281,7 @@ Last index whose element matches the predicate, or Nothing.
 < 10 20 30 > [ 99 equal ] findLastIndex     ' => Nothing
 ```
 
-#### `.elemIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) ::`
+#### `.def elemIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) ;`
 
 First index of an element equal to the target, or Nothing.
 
@@ -290,7 +290,7 @@ First index of an element equal to the target, or Nothing.
 < 10 20 30 > 99 elemIndex     ' => Nothing
 ```
 
-#### `.elemLastIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) ::`
+#### `.def elemLastIndex ( Setoid a => ( Array a ) a -- ( Maybe Num ) ) ;`
 
 Last index of an element equal to the target, or Nothing.
 
@@ -299,7 +299,7 @@ Last index of an element equal to the target, or Nothing.
 < 10 20 30 > 99 elemLastIndex     ' => Nothing
 ```
 
-#### `.nubOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array a ) ) ::`
+#### `.def nubOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array a ) ) ;`
 
 Removes duplicate elements by key, keeping the first occurrence of each key.
 
@@ -307,7 +307,7 @@ Removes duplicate elements by key, keeping the first occurrence of each key.
 < < 1 > < 2 3 > < 4 > < 5 6 > < 7 8 9 > > [ size ] nubOn  ' => < < 1 > < 2 3 > < 7 8 9 > >
 ```
 
-#### `.nub ( Setoid a => ( Array a ) -- ( Array a ) ) ::`
+#### `.def nub ( Setoid a => ( Array a ) -- ( Array a ) ) ;`
 
 Removes duplicate elements, keeping the first occurrence of each.
 
@@ -315,7 +315,7 @@ Removes duplicate elements, keeping the first occurrence of each.
 < 1 2 1 3 2 4 > nub  ' => < 1 2 3 4 >
 ```
 
-#### `.groupOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array ( Array a ) ) ) ::`
+#### `.def groupOn ( Setoid b => ( Array a ) ( a -- b ) -- ( Array ( Array a ) ) ) ;`
 
 Groups consecutive elements with equal keys into sub-arrays.
 
@@ -323,7 +323,7 @@ Groups consecutive elements with equal keys into sub-arrays.
 < < 1 > < 2 > < 3 4 > < 5 6 > < 7 > > [ size ] groupOn  ' => < < < 1 > < 2 > > < < 3 4 > < 5 6 > > < < 7 > > >
 ```
 
-#### `.group ( Setoid a => ( Array a ) -- ( Array ( Array a ) ) ) ::`
+#### `.def group ( Setoid a => ( Array a ) -- ( Array ( Array a ) ) ) ;`
 
 Groups consecutive equal elements into sub-arrays.
 
@@ -331,7 +331,7 @@ Groups consecutive equal elements into sub-arrays.
 < 1 1 2 3 3 3 1 > group  ' => < < 1 1 > < 2 > < 3 3 3 > < 1 > >
 ```
 
-#### `.intersperse ( ( Array a ) a -- ( Array a ) ) ::`
+#### `.def intersperse ( ( Array a ) a -- ( Array a ) ) ;`
 
 Inserts a separator between every pair of adjacent elements.
 
@@ -340,7 +340,7 @@ Inserts a separator between every pair of adjacent elements.
 < 1 > 0 intersperse      ' => < 1 >
 ```
 
-#### `.chunksOf ( ( Array a ) Num -- ( Array ( Array a ) ) ) ::`
+#### `.def chunksOf ( ( Array a ) Num -- ( Array ( Array a ) ) ) ;`
 
 Splits the array into consecutive chunks of size n, or empty when n <= 0.
 
@@ -348,7 +348,7 @@ Splits the array into consecutive chunks of size n, or empty when n <= 0.
 < 1 2 3 4 5 > 2 chunksOf  ' => < < 1 2 > < 3 4 > < 5 > >
 ```
 
-#### `.zipWith ( ( Array a ) ( Array b ) ( a b -- c ) -- ( Array c ) ) ::`
+#### `.def zipWith ( ( Array a ) ( Array b ) ( a b -- c ) -- ( Array c ) ) ;`
 
 Combines two arrays element-by-element up to the shorter length.
 
@@ -356,7 +356,7 @@ Combines two arrays element-by-element up to the shorter length.
 < 1 2 3 > < 10 20 > [ add ] zipWith  ' => < 11 22 >
 ```
 
-#### `.mapAccumL ( ( Array a ) s ( s a -- s b ) -- s ( Array b ) ) ::`
+#### `.def mapAccumL ( ( Array a ) s ( s a -- s b ) -- s ( Array b ) ) ;`
 
 Maps over an array while threading an accumulator state from left to right.
 
@@ -364,7 +364,7 @@ Maps over an array while threading an accumulator state from left to right.
 < 1 2 3 > 0 [ add dup ] mapAccumL  ' => 6 < 1 3 6 >
 ```
 
-#### `.scanl ( ( Array a ) b ( b a -- b ) -- ( Array b ) ) ::`
+#### `.def scanl ( ( Array a ) b ( b a -- b ) -- ( Array b ) ) ;`
 
 Running left-to-right prefix reductions, producing one output per input element.
 
@@ -372,7 +372,7 @@ Running left-to-right prefix reductions, producing one output per input element.
 < 1 2 3 > 0 [ add ] scanl  ' => < 1 3 6 >
 ```
 
-#### `.unfold ( s ( s -- ( Maybe ( UnfoldStep a s ) ) ) -- ( Array a ) ) ::`
+#### `.def unfold ( s ( s -- ( Maybe ( UnfoldStep a s ) ) ) -- ( Array a ) ) ;`
 
 Builds an array by repeatedly stepping a seed until the quotation returns Nothing.
 
@@ -380,7 +380,7 @@ Builds an array by repeatedly stepping a seed until the quotation returns Nothin
 3 [ dup 0 gt [ dup 1 sub UnfoldStep Just ] [ drop Nothing ] if ] unfold  ' => < 3 2 1 >
 ```
 
-#### `.minimum ( Ord a => ( Array a ) -- ( Maybe a ) ) ::`
+#### `.def minimum ( Ord a => ( Array a ) -- ( Maybe a ) ) ;`
 
 Smallest element in the array, or Nothing when empty.
 
@@ -388,7 +388,7 @@ Smallest element in the array, or Nothing when empty.
 < 3 1 4 1 5 > minimum  ' => 1 Just
 ```
 
-#### `.maximum ( Ord a => ( Array a ) -- ( Maybe a ) ) ::`
+#### `.def maximum ( Ord a => ( Array a ) -- ( Maybe a ) ) ;`
 
 Largest element in the array, or Nothing when empty.
 
@@ -396,7 +396,7 @@ Largest element in the array, or Nothing when empty.
 < 3 1 4 1 5 > maximum  ' => 5 Just
 ```
 
-#### `.range ( Num Num -- ( Array Num ) ) ::`
+#### `.def range ( Num Num -- ( Array Num ) ) ;`
 
 Inclusive integer range from start to end.
 
@@ -405,7 +405,7 @@ Inclusive integer range from start to end.
 3 1 range  ' => < 3 2 1 >
 ```
 
-#### `.replicate ( Num a -- ( Array a ) ) ::`
+#### `.def replicate ( Num a -- ( Array a ) ) ;`
 
 Array containing count copies of a value.
 
@@ -413,7 +413,7 @@ Array containing count copies of a value.
 3 "x" replicate  ' => < "x" "x" "x" >
 ```
 
-#### `.snoc ( ( Array a ) a -- ( Array a ) ) ::`
+#### `.def snoc ( ( Array a ) a -- ( Array a ) ) ;`
 
 Appends a single element to the end of an array.
 
@@ -429,13 +429,13 @@ Mutable builder arrays (STArray) for linear-time array construction before freez
 
 ### Types
 
-#### `.STArray ( a. ) *`
+#### `.foreign STArray a ;`
 
 A mutable local array builder, analogous to PureScript Data.Array.ST.
 
 ### Words
 
-#### `.new ( -- ( STArray a ) ) ::`
+#### `.def new ( -- ( STArray a ) ) ;`
 
 Creates an empty mutable array buffer.
 
@@ -443,7 +443,7 @@ Creates an empty mutable array buffer.
 new freeze  ' => <>
 ```
 
-#### `.push ( ( STArray a ) a -- ( STArray a ) ) ::`
+#### `.def push ( ( STArray a ) a -- ( STArray a ) ) ;`
 
 Pushes one element onto the buffer in O(1) amortized time.
 
@@ -451,7 +451,7 @@ Pushes one element onto the buffer in O(1) amortized time.
 new 1 push 2 push 3 push freeze  ' => < 1 2 3 >
 ```
 
-#### `.pushAll ( ( STArray a ) ( Array a ) -- ( STArray a ) ) ::`
+#### `.def pushAll ( ( STArray a ) ( Array a ) -- ( STArray a ) ) ;`
 
 Pushes every element of an immutable array onto the buffer.
 
@@ -459,7 +459,7 @@ Pushes every element of an immutable array onto the buffer.
 new < 1 2 3 > pushAll freeze  ' => < 1 2 3 >
 ```
 
-#### `.appendST ( ( STArray a ) ( STArray a ) -- ( STArray a ) ) ::`
+#### `.def appendST ( ( STArray a ) ( STArray a ) -- ( STArray a ) ) ;`
 
 Appends every element of the upper buffer onto the lower buffer.
 
@@ -467,7 +467,7 @@ Appends every element of the upper buffer onto the lower buffer.
 new 1 push 2 push new 3 push 4 push appendST freeze  ' => < 1 2 3 4 >
 ```
 
-#### `.freeze ( ( STArray a ) -- ( Array a ) ) ::`
+#### `.def freeze ( ( STArray a ) -- ( Array a ) ) ;`
 
 Copies the buffer into an immutable array.
 
@@ -475,7 +475,7 @@ Copies the buffer into an immutable array.
 new 1 push 2 push freeze  ' => < 1 2 >
 ```
 
-#### `.unsafeFreeze ( ( STArray a ) -- ( Array a ) ) ::`
+#### `.def unsafeFreeze ( ( STArray a ) -- ( Array a ) ) ;`
 
 Freezes the buffer into an immutable array without copying (caller must not mutate it further).
 

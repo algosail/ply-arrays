@@ -1,6 +1,6 @@
 {
   "name": "@plylang/arrays",
-  "version": "1.0.1",
+  "version": "3.0.0",
   "description": "Immutable and ST array utilities for Ply",
   "license": "MIT",
   "repository": {
@@ -28,14 +28,14 @@
     "foreign": "foreign",
     "out": "dist",
     "entry": "Arrays",
-    "language": 2
+    "language": 3
   },
   "devDependencies": {
-    "@plylang/plylang": "^2.1.0"
+    "@plylang/plylang": "^3.0.0"
   },
   "dependencies": {
-    "@plylang/maybe": "^1.0.1",
-    "@plylang/prelude": "^2.1.0"
+    "@plylang/maybe": "^3.0.0",
+    "@plylang/prelude": "^3.0.0"
   },
   "exports": {
     ".": {
